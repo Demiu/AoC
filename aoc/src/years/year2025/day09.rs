@@ -1,10 +1,5 @@
-
 use anyhow::{Result, anyhow};
-use nom::{
-    bytes::complete::tag,
-    multi::separated_list1,
-    sequence::separated_pair,
-};
+use nom::{bytes::complete::tag, multi::separated_list1, sequence::separated_pair};
 use rayon::iter::{IntoParallelRefIterator, ParallelIterator};
 
 use crate::{parse::parse_unsigned, traits::Intersect};
