@@ -19,15 +19,21 @@ pub fn parse_input(file: &[u8]) -> Result<ParserOutput> {
 }
 
 pub fn solve_part1(input: &SolverInput) -> u32 {
-    solve_generic(input, 0, |l, r| l < r, |state| {
-        state.sort_unstable_by_key(|&(_, c)| c)
-    })
+    solve_generic(
+        input,
+        0,
+        |l, r| l < r,
+        |state| state.sort_unstable_by_key(|&(_, c)| c),
+    )
 }
 
 pub fn solve_part2(input: &SolverInput) -> u32 {
-    solve_generic(input, input.len(), |l, r| l > r, |state| {
-        state.sort_unstable_by_key(|&(_, c)| Reverse(c))
-    })
+    solve_generic(
+        input,
+        input.len(),
+        |l, r| l > r,
+        |state| state.sort_unstable_by_key(|&(_, c)| Reverse(c)),
+    )
 }
 
 fn solve_generic<C, S>(input: &SolverInput, init_count: usize, comparator: C, sort_fn: S) -> u32
