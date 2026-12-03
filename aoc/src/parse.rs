@@ -106,8 +106,7 @@ where
     Ok((rest, from..=to))
 }
 
-pub fn parse_bool<const T: u8, const F: u8>(input: &[u8]) -> IResult<&[u8], bool>
-{
+pub fn parse_bool<const T: u8, const F: u8>(input: &[u8]) -> IResult<&[u8], bool> {
     match input {
         [b, rest @ ..] if *b == T => Ok((rest, true)),
         [b, rest @ ..] if *b == F => Ok((rest, false)),
