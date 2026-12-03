@@ -23,7 +23,6 @@ pub fn parse_input(file: &[u8]) -> Result<SolverInput> {
 pub fn solve_part1(input: &SolverInput) -> usize {
     let (xmax, ymax) = input.dim();
     (2..=(xmax.max(ymax)))
-        .into_iter()
         .flat_map(|n| input.windows((n, n)).into_iter().map(move |w| (n, w)))
         .filter(|(n, w)| w[(0, 0)] && w[(0, n - 1)] && w[(n - 1, 0)] && w[(n - 1, n - 1)])
         .count()
@@ -32,7 +31,6 @@ pub fn solve_part1(input: &SolverInput) -> usize {
 pub fn solve_part2(input: &SolverInput) -> usize {
     let (xmax, ymax) = input.dim();
     (2..=(xmax.max(ymax)))
-        .into_iter()
         .flat_map(|n| input.windows((n, n)).into_iter().map(move |w| (n, w)))
         .flat_map(|(n, w)| (0..n - 1).map(move |o| (n, o, w)))
         .filter(|&(n, o, w)| {
