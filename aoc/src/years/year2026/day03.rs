@@ -48,10 +48,10 @@ where
         .flat_map(|(i, anchor)| input.1[i..].into_iter().map(move |other| (anchor, other)))
         .filter(|(l, r)| l.0 < r.0)
         .filter(|(l, r)| pair_filter(l, r))
-        .map(|(l, r)| (l, r, (r.0 - l.0, r.1 - l.1)))
-        .filter(|&(l, _, (_, dy))| l.0 >= dy)
-        .filter(|&(l, _, (dx, dy))| l.1 + dx + dy < ymax)
-        .filter(|&(l, _, (dx, dy))| {
+        .map(|(l, r)| (l, (r.0 - l.0, r.1 - l.1)))
+        .filter(|&(l, (_, dy))| l.0 >= dy)
+        .filter(|&(l, (dx, dy))| l.1 + dx + dy < ymax)
+        .filter(|&(l, (dx, dy))| {
             input.0[(l.0 - dy, l.1 + dx)] && input.0[(l.0 + dx - dy, l.1 + dx + dy)]
         })
         .count()
