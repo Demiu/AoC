@@ -98,11 +98,38 @@ where
     signed_parser_radix(10)(input)
 }
 
-#[allow(dead_code)]
 pub fn parse_range_signed<I>(input: &[u8]) -> IResult<&[u8], RangeInclusive<I>>
 where
     I: AddAssign<I> + MulAssign<I> + Mul<I, Output = I> + From<u8> + Neg<Output = I>,
 {
     let (rest, (from, to)) = separated_pair(parse_signed, tag(b".."), parse_signed)(input)?;
     Ok((rest, from..=to))
+}
+
+pub fn parse_bool<const T: u8, const F: u8>(input: &[u8]) -> IResult<&[u8], bool>
+{
+    match input {
+        [b, rest @ ..] if *b == T => Ok((rest, true)),
+        [b, rest @ ..] if *b == F => Ok((rest, false)),
+        _ => Err(Err::Error(ParseError::from_error_kind(
+            input,
+            ErrorKind::Fail,
+        ))),
+    }
+}
+
+pub fn parse_bool_slice<const T: &'static [u8], const F: &'static [u8]>(
+    input: &[u8],
+) -> IResult<&[u8], bool> {
+    // TODO assert !F.starts_with(T) when it's const stabilized
+    if let Some(rest) = input.strip_prefix(T) {
+        Ok((rest, true))
+    } else if let Some(rest) = input.strip_prefix(F) {
+        Ok((rest, false))
+    } else {
+        Err(Err::Error(ParseError::from_error_kind(
+            input,
+            ErrorKind::Fail,
+        )))
+    }
 }

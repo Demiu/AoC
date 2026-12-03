@@ -7,21 +7,12 @@ use nom::{
     multi::{many1, separated_list1},
 };
 
+use crate::parse::parse_bool;
+
 type SolverInput = Array2<bool>;
 
 pub fn parse_input(file: &[u8]) -> Result<SolverInput> {
-    fn take_bool(input: &[u8]) -> IResult<&[u8], bool> {
-        match input {
-            [b'@', rest @ ..] => Ok((rest, true)),
-            [b'.', rest @ ..] => Ok((rest, false)),
-            _ => Err(Err::Error(ParseError::from_error_kind(
-                input,
-                ErrorKind::Fail,
-            ))),
-        }
-    }
-
-    let cells = separated_list1(tag(b"\n"), many1(take_bool))(file)
+    let cells = separated_list1(tag(b"\n"), many1(parse_bool::<b'@', b'.'>))(file)
         .map_err(|_| anyhow!("Failed parsing cells"))?
         .1;
 

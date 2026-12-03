@@ -4,19 +4,14 @@ use nom::{
     multi::separated_list1, sequence::pair,
 };
 
-use crate::parse::parse_unsigned;
+use crate::parse::{parse_bool, parse_unsigned};
 
 type Rotation = (bool, i32);
 type ParserOutput = Vec<Rotation>;
 type SolverInput = [Rotation];
 
 pub fn parse_input(file: &[u8]) -> Result<ParserOutput> {
-    let map_lr = |i| match i {
-        'L' => Some(false),
-        'R' => Some(true),
-        _ => None,
-    };
-    separated_list1(tag("\n"), pair(map_opt(anychar, map_lr), parse_unsigned))(file)
+    separated_list1(tag("\n"), pair(parse_bool::<b'R', b'L'>, parse_unsigned))(file)
         .map_err(|_| anyhow!("Parser failed"))
         .map(|t| t.1)
 }

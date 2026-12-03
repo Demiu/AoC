@@ -8,6 +8,8 @@ use nom::{
     sequence::separated_pair,
 };
 
+use crate::parse::parse_bool;
+
 type SolverInput = (Vec<bool>, Image);
 
 const ALGORITHM_LEN: usize = 512;
@@ -73,23 +75,8 @@ fn compute_filter_value(
 }
 
 pub fn parse_input(file: &[u8]) -> Result<SolverInput> {
-    fn take_bool(input: &[u8]) -> IResult<&[u8], bool> {
-        if input.is_empty() || (input[0] != b'#' && input[0] != b'.') {
-            Err(nom::Err::Error(nom::error::ParseError::from_error_kind(
-                input,
-                nom::error::ErrorKind::Fail,
-            )))
-        } else {
-            let b = match input[0] {
-                b'#' => true,
-                b'.' => false,
-                _ => unreachable!(),
-            };
-            Ok((&input[1..], b))
-        }
-    }
     fn take_bool_vec(input: &[u8]) -> IResult<&[u8], Vec<bool>> {
-        many1(take_bool)(input)
+        many1(parse_bool::<b'#', b'.'>)(input)
     }
     let image_parser = separated_list1(tag(b"\n"), take_bool_vec);
 

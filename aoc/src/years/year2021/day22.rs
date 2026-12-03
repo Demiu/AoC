@@ -8,7 +8,9 @@ use nom::{
     sequence::{preceded, separated_pair},
 };
 
-use crate::{parse::parse_range_signed, traits::Intersect};
+use crate::{
+    parse::{parse_bool, parse_bool_slice, parse_range_signed}, traits::Intersect,
+};
 
 type ParserOutput = Vec<RebootStep>;
 type SolverInput = [RebootStep];
@@ -92,22 +94,16 @@ pub fn parse_input(file: &[u8]) -> Result<ParserOutput> {
         let xyz_alt = alt((tag(b"x="), tag(b"y="), tag(b"z=")));
         let range_eq = preceded(xyz_alt, parse_range_signed);
         let ranges = separated_list1(tag(b","), range_eq);
-        let on_off_alt = alt((tag(b"on"), tag(b"off")));
-        let line = separated_pair(on_off_alt, tag(b" "), ranges);
+        let line = separated_pair(parse_bool_slice::<b"on", b"off">, tag(b" "), ranges);
         separated_list1(tag(b"\n"), line)(file)
     }
     .map_err(|_| anyhow!("Failed parsing ranges"))?
     .1
     .into_iter()
-    .map(|(onoff, mut ranges)| {
+    .map(|(is_on, mut ranges)| {
         if ranges.len() != 3 {
             Err(anyhow!("Invalid number of ranges on line"))
         } else {
-            let is_on = match onoff {
-                b"on" => true,
-                b"off" => false,
-                _ => unreachable!(), // already filtered out by the parse
-            };
             Ok(RebootStep {
                 is_on,
                 volume: Cuboid {

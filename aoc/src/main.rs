@@ -1,3 +1,6 @@
+#![feature(adt_const_params, unsized_const_params)]
+#![allow(incomplete_features)]
+
 use chrono::Datelike;
 use proc::run_year;
 
