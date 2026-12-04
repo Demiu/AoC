@@ -33,7 +33,7 @@ where
                 .map(|u| self.intersect_with(u))
                 .collect::<Vec<_>>(),
         )
-        .and_then(|v| if v.is_empty() { None } else { Some(v) })
+        .filter(Vec::is_empty)
     }
 }
 

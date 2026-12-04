@@ -9,7 +9,7 @@ type SolverInput = [u8];
 pub fn parse_input(file: &[u8]) -> Option<ParserOutput> {
     let color_to_idx = |c| COLORS.iter().position(|&x| x == c).map(|i| i as u8);
     file.trim_ascii_end()
-        .into_iter()
+        .iter()
         .copied()
         .map(color_to_idx)
         .collect()

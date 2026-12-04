@@ -10,11 +10,11 @@ use nom::{
 type SolverInput<'a> = (usize, usize, Vec<&'a [u8]>);
 
 pub fn parse_input(file: &[u8]) -> Result<SolverInput<'_>> {
-    const DOT_ARR: [u8; 1] = [b'.'];
+    const DOT_ARR: [u8; 1] = *b".";
     separated_pair(
         tuple((is_a(DOT_ARR), tag(b"S"), is_a(DOT_ARR))),
         tag(b"\n"),
-        separated_list1(tag(b"\n"), is_a([b'.', b'^'])),
+        separated_list1(tag(b"\n"), is_a(*b".^")),
     )(file)
     .map_err(|_: Err<Error<_>>| anyhow!("Failed parsing cells"))
     .map(|t| t.1)

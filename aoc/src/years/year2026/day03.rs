@@ -45,7 +45,7 @@ where
         .1
         .iter()
         .enumerate()
-        .flat_map(|(i, anchor)| input.1[i..].into_iter().map(move |other| (anchor, other)))
+        .flat_map(|(i, anchor)| input.1[i..].iter().map(move |other| (anchor, other)))
         .filter(|(l, r)| l.0 < r.0)
         .filter(|(l, r)| pair_filter(l, r))
         .map(|(l, r)| (l, (r.0 - l.0, r.1 - l.1)))

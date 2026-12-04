@@ -22,7 +22,6 @@ name = "aoc"
 version = "0.1.0"
 dependencies = [
  "anyhow",
- "atoi",
  "chrono",
  "concat-with",
  "itertools",
@@ -35,15 +34,6 @@ dependencies = [
  "rayon",
  "rules",
  "seq-macro",
-]
-
-[[package]]
-name = "atoi"
-version = "0.4.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "616896e05fc0e2649463a93a15183c6a16bf03413a7af88ef1285ddedfa9cda5"
-dependencies = [
- "num-traits",
 ]
 
 [[package]]
@@ -89,9 +79,9 @@ dependencies = [
 
 [[package]]
 name = "concat-with"
-version = "0.2.9"
+version = "0.2.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "45527fc9cdf65d432ee7f5f5648a3a598809d543200bd78efa770392fcc22e4f"
+checksum = "fae2da981e7691eaa6aeda5f1a50cd1fc0331349229330d6b916368e39b159a2"
 
 [[package]]
 name = "core-foundation-sys"

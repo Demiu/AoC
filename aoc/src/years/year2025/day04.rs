@@ -1,9 +1,7 @@
 use anyhow::{Context, Result, anyhow};
 use ndarray::{Array2, ArrayView2, Zip, s};
 use nom::{
-    Err, IResult,
     bytes::complete::tag,
-    error::{ErrorKind, ParseError},
     multi::{many1, separated_list1},
 };
 

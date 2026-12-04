@@ -41,7 +41,7 @@ fn step_template(pairs: &mut PairMap, rules: &InsertionRules, steps: u32) {
 
 fn pair_most_minus_least(pairs: &PairMap, extra: u8) -> u64 {
     let mut counts: HashMap<u8, u64> = HashMap::new();
-    for (_, hm) in pairs.iter() {
+    for hm in pairs.values() {
         for (sign, count) in hm.iter() {
             *counts.entry(*sign).or_default() += *count;
         }

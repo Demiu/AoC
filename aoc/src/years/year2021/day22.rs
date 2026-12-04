@@ -9,7 +9,7 @@ use nom::{
 };
 
 use crate::{
-    parse::{parse_bool, parse_bool_slice, parse_range_signed},
+    parse::{parse_bool_slice, parse_range_signed},
     traits::Intersect,
 };
 

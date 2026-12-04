@@ -7,7 +7,6 @@ edition = "2024"
 proc = { workspace = true }
 rules = { workspace = true }
 anyhow = "1.0"
-atoi = "0.4"
 chrono = "0.4"
 concat-with = "0.2"
 ndarray = { version="0.17", features=["rayon"] }

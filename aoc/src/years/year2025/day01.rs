@@ -1,8 +1,5 @@
 use anyhow::{Result, anyhow};
-use nom::{
-    bytes::complete::tag, character::complete::anychar, combinator::map_opt,
-    multi::separated_list1, sequence::pair,
-};
+use nom::{bytes::complete::tag, multi::separated_list1, sequence::pair};
 
 use crate::parse::{parse_bool, parse_unsigned};
 
