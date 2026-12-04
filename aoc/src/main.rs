@@ -17,7 +17,7 @@ fn main() {
         2025 => run_year!(2025, 09),
         2026 => {
             use years::year2026::*;
-            seq!(D in 01..=03 {
+            seq!(D in 01..=04 {
                 match now.day() {
                     #(D => { rules::run_day!(2026, D); })*
                     _ => { rules::run_day!(2026, 03); }
