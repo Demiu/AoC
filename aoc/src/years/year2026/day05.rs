@@ -15,14 +15,12 @@ use crate::parse::parse_unsigned;
 type ParserOutput = Vec<Button>;
 type SolverInput = [Button];
 
-type Digit = u32;
-
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Button {
-    Append(Digit),
-    Mul(Digit),
-    Div(Digit),
-    Replace(Digit, Digit),
+    Append(u32),
+    Mul(u32),
+    Div(u32),
+    Replace(u32, u32),
     Octal,
     Backspace,
 }
