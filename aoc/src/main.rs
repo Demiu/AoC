@@ -33,7 +33,7 @@ fn main() {
         2025 => run_year!(2025, 09),
         2026 => {
             use years::year2026::*;
-            seq!(D in 01..=04 {
+            seq!(D in 01..=05 {
                 const LAST_DAY: u32 = *[#(D,)*].last().unwrap();
                 match day_arg.unwrap_or(now.day().min(LAST_DAY)) {
                     #(D => rules::run_day!(2026, D, file),)*
@@ -59,8 +59,8 @@ pub fn read_input(year: &str, day: &str, file: Option<&str>) -> Vec<u8> {
     };
 
     let start = Instant::now();
-    let input = std::fs::read(&path)
-        .unwrap_or_else(|e| panic!("Failed to read {}: {e}", path.display()));
+    let input =
+        std::fs::read(&path).unwrap_or_else(|e| panic!("Failed to read {}: {e}", path.display()));
     println!(
         "Day {} Read ({:?}): {} bytes from {}",
         day.trim_start_matches('0'),
