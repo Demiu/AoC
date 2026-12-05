@@ -45,24 +45,15 @@ pub fn run_year(input: TokenStream) -> TokenStream {
     let RunYearArgs { year, last_day } = parse_macro_input!(input as RunYearArgs);
 
     let module_ident = syn::Ident::new(&format!("year{}", year), proc_macro2::Span::call_site());
+    let year_lit = LitInt::new(&year, proc_macro2::Span::call_site());
 
     let expanded = quote! {
         {
-            use rules::*;
             use crate::years::#module_ident::*;
             use seq_macro::seq;
 
             seq!(D in 01..=#last_day {
-                let input = include_bytes!(concat!(
-                    "../../input/",
-                    #year,
-                    "/",
-                    stringify!(D),
-                    "/input.txt"
-                ));
-                let parsed = parse_expect!(D, input);
-                _run_day_part_preparsed!(D, 1, parsed);
-                _run_day_part_preparsed!(D, 2, parsed);
+                rules::run_day!(#year_lit, D, None);
             });
         }
     };

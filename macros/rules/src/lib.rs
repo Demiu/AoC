@@ -51,19 +51,16 @@ macro_rules! parse_expect {
 
 #[macro_export]
 macro_rules! run_day {
-    ($year:literal, $day:literal) => {
+    // $file: Option<&str>, see read_input in the aoc crate's main.rs
+    ($year:literal, $day:literal, $file:expr) => {{
         use rules::{_run_day_part_preparsed, parse_expect};
-        let input = include_bytes!(concat!(
-            "../../input/",
-            stringify!($year),
-            "/",
-            stringify!($day),
-            "/input.txt",
-        ));
-        let parsed = parse_expect!($day, input);
+        let input = crate::read_input(stringify!($year), stringify!($day), $file);
+        let start = std::time::Instant::now();
+        let parsed = parse_expect!($day, &input);
+        println!(concat!("Day ", $day, " Parse ({:?})"), start.elapsed());
         _run_day_part_preparsed!($day, 1, parsed);
         _run_day_part_preparsed!($day, 2, parsed);
-    };
+    }};
 }
 
 #[macro_export]
