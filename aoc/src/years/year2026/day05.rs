@@ -1,12 +1,11 @@
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 
 use anyhow::{Result, anyhow};
 use nom::{
-    IResult, InputTake, Parser,
+    IResult,
     branch::alt,
     bytes::complete::tag,
     combinator::{map, value},
-    error::ParseError,
     multi::separated_list1,
     sequence::{delimited, preceded, separated_pair},
 };
@@ -47,15 +46,29 @@ pub fn solve_part1(input: &SolverInput) -> u32 {
         })
         .map(|instr| instr.into_iter().fold(0, apply_button))
         .collect::<HashSet<_>>()
-        .into_iter().sum()
+        .into_iter()
+        .sum()
 }
 
 pub fn solve_part2(input: &SolverInput) -> u32 {
-    todo!()
+    const MAX: u32 = 10000;
+    let mut to_check = BTreeSet::from([0]);
+    let mut seen = HashSet::new();
+    while let Some(num) = to_check.pop_first() {
+        if !seen.insert(num) {
+            continue;
+        }
+        to_check.extend(
+            input
+                .iter()
+                .map(|&b| apply_button(num, b))
+                .filter(|&new| new < MAX),
+        );
+    }
+    seen.into_iter().sum()
 }
 
-fn apply_button(state: u32, button: Button) -> u32
-{
+fn apply_button(state: u32, button: Button) -> u32 {
     match button {
         Button::Append(d) => (state * 10) + d,
         Button::Mul(d) => state * d,
@@ -117,5 +130,5 @@ mod test {
         );
     }
 
-    rules::make_test_for_day!(example, EXAMPLE, 4268, 25);
+    rules::make_test_for_day!(example, EXAMPLE, 4268, 35332647);
 }
