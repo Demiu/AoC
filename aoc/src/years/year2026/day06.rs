@@ -1,23 +1,19 @@
 use std::{
-    collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque},
+    collections::{HashMap, HashSet},
     convert::identity,
-    fmt::format,
     iter::once,
-    thread::sleep,
-    time::Duration,
 };
 
 use anyhow::{Result, anyhow};
 use arrayvec::ArrayVec;
 use itertools::{Either, Itertools};
-use ndarray::Array2;
 use nom::{
     bytes::complete::tag,
     multi::{fold_many_m_n, separated_list1},
     sequence::{preceded, separated_pair},
 };
 
-use crate::{parse::parse_unsigned, traits::Intersect};
+use crate::parse::parse_unsigned;
 
 type AV4 = ArrayVec<u32, 4>;
 type ParserOutput = HashMap<u32, AV4>;
@@ -93,16 +89,28 @@ pub fn solve_part1(input: &SolverInput) -> u32 {
 }
 
 pub fn solve_part2(input: &SolverInput) -> (u32, u32) {
-    const SEEDS: [(u32, u32); 3] = [(47, 30), (29, 59), (56, 35)];
-    let neg_pos_pair_it = |v: u32, d| {
-        [Some(v + d), (d > 0).then(|| v.checked_sub(d)).flatten()]
-            .into_iter()
-            .flatten()
-    };
-    let distances_to_2026 = {
+    let mut known = [(47, 30), (29, 59), (56, 35)]
+        .into_iter()
+        .enumerate()
+        .map(|(i, c)| ((i + 1) as u32, c))
+        .collect();
+    let mut fallbacks = input.keys().copied().cycle();
+    find_position(input, &mut fallbacks, &mut known, 2026)
+}
+
+fn find_position<I>(
+    input: &SolverInput,
+    fallbacks: &mut I,
+    known: &mut HashMap<u32, (u32, u32)>,
+    to_find: u32,
+) -> (u32, u32)
+where
+    I: Iterator<Item = u32>,
+{
+    let all_distances = {
         let mut dists = HashMap::new();
         let mut dist = 0;
-        let mut to_check = vec![2026];
+        let mut to_check = vec![to_find];
         while !to_check.is_empty() {
             for num in std::mem::take(&mut to_check) {
                 if let Ok(_) = dists.try_insert(num, dist) {
@@ -114,25 +122,41 @@ pub fn solve_part2(input: &SolverInput) -> (u32, u32) {
         }
         dists
     };
-    let distances = [1, 2, 3].map(|n| distances_to_2026[&n]);
-    let (best_idx, best_dist) = distances
-        .iter()
-        .copied()
-        .enumerate()
-        .min_by_key(|t| t.1)
-        .unwrap();
-    let (cx, cy) = SEEDS[best_idx];
+    while let Some(key) = fallbacks.next() {
+        if to_find == key || known.contains_key(&key) {
+            continue;
+        }
+        if let Some(pos) = check_position(known, &all_distances) {
+            return pos;
+        } else {
+            let other_pos = find_position(input, fallbacks, known, key);
+            known.insert(key, other_pos);
+        }
+    }
+    panic!("find_position for {} didn't terminate", to_find);
+}
+
+fn check_position(
+    known: &HashMap<u32, (u32, u32)>,
+    all_distances: &HashMap<u32, u32>,
+) -> Option<(u32, u32)> {
+    let neg_pos_pair_it = |v: u32, d| {
+        [Some(v + d), (d > 0).then(|| v.checked_sub(d)).flatten()]
+            .into_iter()
+            .flatten()
+    };
+    let distances: Vec<_> = known.iter().map(|(n, &c)| (c, all_distances[n])).collect();
+    let &((cx, cy), best_dist) = distances.iter().min_by_key(|t| t.1).unwrap();
     (0..=best_dist)
         .flat_map(|dx| neg_pos_pair_it(cx, dx).map(move |x| (x, best_dist - dx)))
         .flat_map(|(x, dy)| neg_pos_pair_it(cy, dy).map(move |y| (x, y)))
-        .find(|&(x, y)| {
-            SEEDS
+        .filter(|&(x, y)| {
+            distances
                 .iter()
-                .copied()
-                .zip(distances)
-                .all(|((sx, sy), d)| (x.abs_diff(sx) + y.abs_diff(sy)) == d)
+                .all(|&((sx, sy), d)| (x.abs_diff(sx) + y.abs_diff(sy)) == d)
         })
-        .expect("2026 position should be found")
+        .exactly_one()
+        .ok()
 }
 
 #[cfg(test)]
