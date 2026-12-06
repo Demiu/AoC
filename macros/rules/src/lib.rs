@@ -7,7 +7,7 @@ macro_rules! _run_day_part_preparsed {
             let start = std::time::Instant::now();
             let result = [<day $day >]::[< solve_part $part>](&$parsed);
             let elapsed = start.elapsed();
-            let mut result_str = format!("{}", result);
+            let mut result_str = format!("{:?}", result);
             if result_str.contains("\n") {
                 result_str.insert(0, '\n');
             }
