@@ -56,7 +56,7 @@ mod test {
 
     use super::*;
 
-    const EXAMPLE: &[u8] = concat_line!("obbvb").as_bytes();
+    const EXAMPLE: &[u8] = "obbvb".as_bytes();
 
     #[test]
     fn parse_example() {

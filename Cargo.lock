@@ -22,6 +22,7 @@ name = "aoc"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "arrayvec",
  "chrono",
  "concat-with",
  "itertools",
@@ -35,6 +36,12 @@ dependencies = [
  "rules",
  "seq-macro",
 ]
+
+[[package]]
+name = "arrayvec"
+version = "0.7.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "47a64a0fd06e123e9e3cf3ad01432af17dcab8185e8023edcf184fe696f9675d"
 
 [[package]]
 name = "autocfg"

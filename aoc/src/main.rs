@@ -33,7 +33,7 @@ fn main() {
         2025 => run_year!(2025, 09),
         2026 => {
             use years::year2026::*;
-            seq!(D in 01..=05 {
+            seq!(D in 01..=06 {
                 const LAST_DAY: u32 = *[#(D,)*].last().unwrap();
                 match day_arg.unwrap_or(now.day().min(LAST_DAY)) {
                     #(D => rules::run_day!(2026, D, file),)*

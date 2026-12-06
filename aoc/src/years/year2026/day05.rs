@@ -49,7 +49,7 @@ pub fn solve_part1(input: &SolverInput) -> u32 {
 }
 
 pub fn solve_part2(input: &SolverInput) -> u32 {
-    const MAX: u32 = 10000;
+    const MAX: u32 = 10_000;
     let mut to_check = BTreeSet::from([0]);
     let mut seen = HashSet::new();
     while let Some(num) = to_check.pop_first() {
