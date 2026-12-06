@@ -28,7 +28,7 @@ pub fn parse_input(file: &[u8]) -> Result<ParserOutput> {
         let (rest, first) = parse_unsigned(input)?;
         fold_many_m_n(
             0,
-            3, // capacity - 1, since `first` already took one slot
+            3,
             preceded(tag(b","), parse_unsigned),
             move || {
                 let mut v = AV4::new();
@@ -92,61 +92,47 @@ pub fn solve_part1(input: &SolverInput) -> u32 {
     }
 }
 
-pub fn solve_part2(input: &SolverInput) -> [usize; 2] {
-    let side = input.len().isqrt();
-    let [side_x, side_y] = [side + 56, side + 59];
-    let adj_idxs = |[x, y]: [usize; 2]| {
-        [
-            [x.wrapping_sub(1), y],
-            [x + 1, y],
-            [x, y.wrapping_sub(1)],
-            [x, y + 1],
-        ]
-        .into_iter()
-        .filter(move |&[x, y]| x < side_x && y < side_y)
+pub fn solve_part2(input: &SolverInput) -> (u32, u32) {
+    const SEEDS: [(u32, u32); 3] = [(47, 30), (29, 59), (56, 35)];
+    let neg_pos_pair_it = |v: u32, d| {
+        [Some(v + d), (d > 0).then(|| v.checked_sub(d)).flatten()]
+            .into_iter()
+            .flatten()
     };
-    let mut possible: Array2<HashSet<u32>> = Array2::default((side_x, side_y));
-    possible[[47, 30]] = [1].into();
-    possible[[29, 59]] = [2].into();
-    possible[[56, 35]] = [3].into();
-    let mut to_check_sorted: BTreeMap<_, BTreeSet<_>> =
-        [(1, [[47, 30], [29, 59], [56, 35]].into())].into();
-    while let Some((l, mut to_check)) = to_check_sorted.pop_first() {
-        while let Some(check) = to_check.pop_first() {
-            let our_possible = &possible[check];
-            let mut neigh_possible_from_us: HashSet<_> = our_possible
-                .iter()
-                .flat_map(|candidate_us| input[candidate_us].iter().copied())
-                .collect();
-            for adj_pos in adj_idxs(check) {
-                let adj_possible = &possible[adj_pos];
-                if adj_possible.len() == 1 {
-                    neigh_possible_from_us.remove(adj_possible.iter().next().unwrap());
+    let distances_to_2026 = {
+        let mut dists = HashMap::new();
+        let mut dist = 0;
+        let mut to_check = vec![2026];
+        while !to_check.is_empty() {
+            for num in std::mem::take(&mut to_check) {
+                if let Ok(_) = dists.try_insert(num, dist) {
+                    // TODO this does extra work cause duplicates
+                    to_check.extend_from_slice(&input[&num]);
                 }
             }
-            for adj_pos in adj_idxs(check) {
-                let adj_possible = &mut possible[adj_pos];
-                let old_possible_len = adj_possible.len();
-                if adj_possible.is_empty() {
-                    *adj_possible = neigh_possible_from_us.clone();
-                } else if adj_possible.len() != 1 {
-                    adj_possible.retain(|v| neigh_possible_from_us.contains(&v));
-                }
-                if old_possible_len != adj_possible.len() {
-                    to_check_sorted
-                        .entry(adj_possible.len())
-                        .or_default()
-                        .insert(adj_pos);
-                }
-                if adj_possible.len() == 1
-                    && let Some(2026) = adj_possible.iter().next()
-                {
-                    return adj_pos;
-                }
-            }
+            dist += 1;
         }
-    }
-    panic!("Could not find answer!")
+        dists
+    };
+    let distances = [1, 2, 3].map(|n| distances_to_2026[&n]);
+    let (best_idx, best_dist) = distances
+        .iter()
+        .copied()
+        .enumerate()
+        .min_by_key(|t| t.1)
+        .unwrap();
+    let (cx, cy) = SEEDS[best_idx];
+    (0..=best_dist)
+        .flat_map(|dx| neg_pos_pair_it(cx, dx).map(move |x| (x, best_dist - dx)))
+        .flat_map(|(x, dy)| neg_pos_pair_it(cy, dy).map(move |y| (x, y)))
+        .find(|&(x, y)| {
+            SEEDS
+                .iter()
+                .copied()
+                .zip(distances)
+                .all(|((sx, sy), d)| (x.abs_diff(sx) + y.abs_diff(sy)) == d)
+        })
+        .expect("2026 position should be found")
 }
 
 #[cfg(test)]
@@ -158,19 +144,24 @@ mod test {
     const EXAMPLE: &[u8] =
         concat_line!("7-8", "6-9,8", "1-4,6", "5-7,6,2", "9-2,4", "3-1", "8-3",).as_bytes();
 
-    //    #[test]
-    //    fn parse_example() {
-    //        let parsed = rules::parse_expect!(EXAMPLE, "example");
-    //        assert!(parsed.iter().map(|(l, c)| (*l, c.as_slice())).eq([
-    //            (7, &[8][..]),
-    //            (6, &[9, 8][..]),
-    //            (1, &[4, 6][..]),
-    //            (5, &[7, 6, 2][..]),
-    //            (9, &[2, 4][..]),
-    //            (3, &[1][..]),
-    //            (8, &[3][..]),
-    //        ]));
-    //    }
-
-    rules::make_test_for_day!(example, EXAMPLE, 6, 25);
+    #[test]
+    fn parse_example() {
+        let parsed = rules::parse_expect!(EXAMPLE, "example");
+        let mut parsed: Vec<_> = parsed.iter().map(|(&l, c)| (l, c.as_slice())).collect();
+        parsed.sort_unstable_by_key(|t| t.0);
+        assert_eq!(
+            parsed,
+            [
+                (1, &[4, 6, 3][..]),
+                (2, &[5, 9][..]),
+                (3, &[1, 8][..]),
+                (4, &[1, 9][..]),
+                (5, &[7, 6, 2][..]),
+                (6, &[9, 8, 1, 5][..]),
+                (7, &[8, 5][..]),
+                (8, &[7, 6, 3][..]),
+                (9, &[6, 2, 4][..]),
+            ]
+        );
+    }
 }

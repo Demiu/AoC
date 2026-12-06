@@ -1,4 +1,4 @@
-#![feature(adt_const_params, unsized_const_params)]
+#![feature(adt_const_params, unsized_const_params, map_try_insert)]
 #![allow(incomplete_features)]
 
 use std::{
