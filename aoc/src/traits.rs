@@ -1,5 +1,6 @@
 use std::ops::{Range, RangeInclusive, Sub};
 
+use arrayvec::ArrayVec;
 use num::One;
 
 pub trait Intersect<Rhs: ?Sized = Self>: Sized {
@@ -33,7 +34,20 @@ where
                 .map(|u| self.intersect_with(u))
                 .collect::<Vec<_>>(),
         )
+        // TODO is this wrong? flip it?
         .filter(Vec::is_empty)
+    }
+}
+
+impl<const N: usize, T> Intersect for ArrayVec<T, N>
+where
+    T: PartialEq + Clone,
+{
+    type Output = Self;
+
+    fn intersect_with(&self, other: &Self) -> Option<Self::Output> {
+        let out: Self = self.iter().filter(|x| other.contains(x)).cloned().collect();
+        (!out.is_empty()).then_some(out)
     }
 }
 
