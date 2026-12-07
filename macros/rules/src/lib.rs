@@ -50,6 +50,7 @@ macro_rules! parse_expect {
 }
 
 #[macro_export]
+#[expect(clippy::crate_in_macro_def)]
 macro_rules! run_day {
     // $file: Option<&str>, see read_input in the aoc crate's main.rs
     ($year:literal, $day:literal, $file:expr) => {{

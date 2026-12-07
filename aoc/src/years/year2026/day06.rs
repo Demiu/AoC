@@ -113,7 +113,7 @@ where
         let mut to_check = vec![to_find];
         while !to_check.is_empty() {
             for num in std::mem::take(&mut to_check) {
-                if let Ok(_) = dists.try_insert(num, dist) {
+                if dists.try_insert(num, dist).is_ok() {
                     // TODO this does extra work cause duplicates
                     to_check.extend_from_slice(&input[&num]);
                 }

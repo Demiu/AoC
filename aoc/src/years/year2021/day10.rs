@@ -121,11 +121,11 @@ mod test {
         assert_eq!(parsed[5], Line::Corrupted(57));
         assert_eq!(parsed[7], Line::Corrupted(3));
         assert_eq!(parsed[8], Line::Corrupted(25137));
-        for i in 0..parsed.len() {
-            if let Ok(_) = [2, 4, 5, 7, 8].binary_search(&i) {
+        for (i, got) in parsed.iter().enumerate() {
+            if [2, 4, 5, 7, 8].binary_search(&i).is_ok() {
                 continue;
             }
-            assert!(matches!(parsed[i], Line::Incomplete(_)));
+            assert!(matches!(got, Line::Incomplete(_)));
         }
     }
 
@@ -140,10 +140,10 @@ mod test {
             _ => panic!("Trying to extract not from an incomplete line"),
         };
 
-        assert_eq!(autocomplete_score(&get_incomplete(0)), 288957);
-        assert_eq!(autocomplete_score(&get_incomplete(1)), 5566);
-        assert_eq!(autocomplete_score(&get_incomplete(3)), 1480781);
-        assert_eq!(autocomplete_score(&get_incomplete(6)), 995444);
-        assert_eq!(autocomplete_score(&get_incomplete(9)), 294);
+        assert_eq!(autocomplete_score(get_incomplete(0)), 288957);
+        assert_eq!(autocomplete_score(get_incomplete(1)), 5566);
+        assert_eq!(autocomplete_score(get_incomplete(3)), 1480781);
+        assert_eq!(autocomplete_score(get_incomplete(6)), 995444);
+        assert_eq!(autocomplete_score(get_incomplete(9)), 294);
     }
 }
