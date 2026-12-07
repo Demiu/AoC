@@ -64,24 +64,23 @@ macro_rules! run_day {
 }
 
 #[macro_export]
-macro_rules! make_test_for_day {
-    ($name:ident, $input:expr, $p1:expr, $p2:expr) => {
-        use paste::paste;
-
-        paste! {
+macro_rules! make_test_for_part {
+    ($part:literal, $name:ident, $input:expr, $expected:expr) => {
+        paste::paste! {
             #[test]
-            fn [< solve_part1_ $name >] () {
+            fn [< solve_part $part _ $name >] () {
                 let parsed = rules::parse_expect!($input);
-                let result = solve_part1(&parsed);
-                assert_eq!(result, $p1);
-            }
-
-            #[test]
-            fn [< solve_part2_ $name >] () {
-                let parsed = rules::parse_expect!($input);
-                let result = solve_part2(&parsed);
-                assert_eq!(result, $p2);
+                let result = [< solve_part $part >](&parsed);
+                assert_eq!(result, $expected);
             }
         }
+    };
+}
+
+#[macro_export]
+macro_rules! make_test_for_day {
+    ($name:ident, $input:expr, $p1:expr, $p2:expr) => {
+        $crate::make_test_for_part!(1, $name, $input, $p1);
+        $crate::make_test_for_part!(2, $name, $input, $p2);
     };
 }

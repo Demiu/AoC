@@ -88,7 +88,6 @@ pub fn solve_part1(input: &SolverInput) -> Coord {
     //}
     //let Position::Exact(pos) = positions[&b"SHOVEL"[..]] else { panic!("SHOVEL not resolved") };
     //pos
-    return (0, 0);
     find_position(b"SHOVEL", input.clone())
 }
 
@@ -240,5 +239,5 @@ mod test {
         assert_eq!(parsed, expected);
     }
 
-    rules::make_test_for_day!(example, EXAMPLE, (10185, 13797), (10185, 13797));
+    rules::make_test_for_part!(1, example, EXAMPLE, (10185, 13797));
 }
