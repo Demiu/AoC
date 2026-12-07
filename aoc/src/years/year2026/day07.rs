@@ -1,6 +1,14 @@
-use std::{collections::HashMap, hash::Hash, iter::once, ops::Not, thread::sleep, time::Duration};
+use std::{
+    collections::{HashMap, HashSet},
+    hash::Hash,
+    iter::once,
+    ops::Not,
+    thread::sleep,
+    time::Duration,
+};
 
 use anyhow::{Result, anyhow};
+use ndarray::{Array2, Axis, s};
 use nom::{
     branch::alt,
     bytes::complete::{tag, take_while1},
@@ -15,24 +23,24 @@ use crate::parse::parse_signed;
 type Label<'a> = &'a [u8];
 type Coord = (i32, i32);
 type LabelRule<'a> = (Label<'a>, usize);
-type SolverInput<'a> = HashMap<Label<'a>, Vec<Position<'a>>>;
+type ParserOutput<'a> = Vec<(Label<'a>, Rule<'a>)>;
+type SolverInput<'a> = [(Label<'a>, Rule<'a>)];
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Position<'a> {
+pub enum Rule<'a> {
     Exact(Coord),
     Offset((Coord, Label<'a>)),
     Between((Label<'a>, Label<'a>)),
-    Extension(Label<'a>, Label<'a>),
 }
 
-pub fn parse_input(file: &[u8]) -> Result<SolverInput> {
+pub fn parse_input(file: &[u8]) -> Result<ParserOutput> {
     let parse_label = |input| take_while1(|c: u8| c.is_ascii_uppercase())(input);
     let parse_xy = |input| separated_pair(parse_signed, tag(b","), parse_signed)(input);
-    let parse_exact = |input| map(preceded(tag(b"at "), parse_xy), Position::Exact)(input);
+    let parse_exact = |input| map(preceded(tag(b"at "), parse_xy), Rule::Exact)(input);
     let parse_offset = |input| {
         map(
             separated_pair(parse_xy, tag(b" from "), parse_label),
-            Position::Offset,
+            Rule::Offset,
         )(input)
     };
     let parse_between = |input| {
@@ -41,7 +49,7 @@ pub fn parse_input(file: &[u8]) -> Result<SolverInput> {
                 tag(b"between "),
                 separated_pair(parse_label, tag(b" and "), parse_label),
             ),
-            Position::Between,
+            Rule::Between,
         )(input)
     };
     separated_list1(
@@ -54,152 +62,113 @@ pub fn parse_input(file: &[u8]) -> Result<SolverInput> {
     )(file)
     .inspect_err(|e| println!("error: {:?}", e))
     .map_err(|_| anyhow!("Parser failed"))
-    .map(|t| t.1.into_iter().map(|(l, rule)| (l, vec![rule])).collect())
+    .map(|t| t.1)
 }
 
 pub fn solve_part1(input: &SolverInput) -> Coord {
-    //let mut positions: HashMap<_, _> = input.iter().cloned().collect();
-    //let mut stack: Vec<&[u8]> = vec![b"SHOVEL"];
-    //while let Some(top) = stack.pop() {
-    //    let top_pos = *positions.get(&top).expect("Positions must be known");
-    //    let new_pos = match top_pos {
-    //        Position::Exact(_) => continue,
-    //        Position::Offset(((ox, oy), from)) => {
-    //            let Some(&Position::Exact((fx, fy))) = positions.get(from) else {
-    //                stack.extend([top, from]);
-    //                continue;
-    //            };
-    //            (fx + ox, fy + oy)
-    //        },
-    //        Position::Between((a, b)) => {
-    //            let Some(&Position::Exact((ax, ay))) = positions.get(a) else {
-    //                stack.extend([top, a]);
-    //                continue;
-    //            };
-    //            let Some(&Position::Exact((bx, by))) = positions.get(b) else {
-    //                stack.extend([top, b]);
-    //                continue;
-    //            };
-    //            (ax.midpoint(bx), ay.midpoint(by))
-    //        },
-    //        _ => continue,
-    //    };
-    //    positions.insert(top, Position::Exact(new_pos));
-    //}
-    //let Position::Exact(pos) = positions[&b"SHOVEL"[..]] else { panic!("SHOVEL not resolved") };
-    //pos
-    find_position(b"SHOVEL", input.clone())
+    find_position(b"SHOVEL", input)
 }
 
 pub fn solve_part2(input: &SolverInput) -> Coord {
-    let mut rules = input.clone();
-    for (&label, rule) in input {
-        match rule[0] {
-            Position::Exact(_) => (),
-            Position::Offset(((ox, oy), from)) => rules
-                .entry(from)
-                .or_default()
-                .push(Position::Offset(((-ox, -oy), label))),
-            Position::Between((a, b)) => {
-                rules
-                    .entry(a)
-                    .or_default()
-                    .push(Position::Extension(b, label));
-                rules
-                    .entry(b)
-                    .or_default()
-                    .push(Position::Extension(a, label));
-            }
-            Position::Extension(_, _) => (),
-        }
-    }
-    find_position(b"X", rules)
+    find_position(b"X", input)
 }
 
-fn find_position(of: Label, rules: HashMap<Label, Vec<Position>>) -> Coord {
-    let mut rules = rules;
-    let mut stack = vec![(of, 0)];
-    while let Some((tgt,idx)) = stack.pop() {
-        match resolve_position((tgt,idx), &rules) {
-            Ok(coord) => {
-                let r = rules.get_mut(tgt).unwrap();
-                r[0] = Position::Exact(coord);
-                r.truncate(1);
-            }
-            Err(Some(other)) => {
-                let mut to_add = vec![
-                    (tgt, idx),
-                    other,
-                    (tgt, idx+1)];
-                to_add.retain(|lr| !stack.contains(lr));
-                if to_add.len() > 1 {
-                    stack.extend(to_add);
-                }
+fn find_position(of: Label, rules: &SolverInput) -> Coord {
+    // map labels
+    let label_to_idx: HashMap<_, _> = {
+        let labels: HashSet<_> = rules
+            .iter()
+            .flat_map(|&(l, r)| {
+                let (a, b) = match r {
+                    Rule::Exact(_) => (None, None),
+                    Rule::Offset((_, o)) => (Some(o), None),
+                    Rule::Between((a, b)) => (Some(a), Some(b)),
+                };
+                [Some(l), a, b].into_iter().flatten()
+            })
+            .collect();
+        labels
+            .into_iter()
+            .enumerate()
+            .map(|(i, l)| (l, i))
+            .collect()
+    };
+    // make the array, two extra columns for x and y
+    let variables = label_to_idx.len();
+    let mut mat = Array2::<i32>::zeros((rules.len(), variables + 2));
+    let (x_col, y_col) = (variables, variables+1);
+    // fill the array
+    for (&(label, rule), mut row) in rules.iter().zip(mat.axis_iter_mut(Axis(0))) {
+        let label_idx = label_to_idx[label];
+        match rule {
+            Rule::Exact((x, y)) => {
+                row[label_idx] = 1;
+                row[x_col] = x;
+                row[y_col] = y;
             },
-            Err(None) => (),
+            Rule::Offset(((ox, oy), from)) => {
+                row[label_idx] += 1;
+                row[label_to_idx[from]] -= 1;
+                row[x_col] = ox;
+                row[y_col] = oy;
+            },
+            Rule::Between((a, b)) => {
+                row[label_idx] += 2;
+                row[label_to_idx[a]] -= 1;
+                row[label_to_idx[b]] -= 1;
+            }
         }
-        println!(
-            "Stack left: {:?}",
-            stack.iter().map(|&(l, i)| (str::from_utf8(l).unwrap(), i))
-        );
-        sleep(Duration::from_millis(10));
     }
-    let Some(Position::Exact(pos)) = first_rule(of, &rules) else {
-        panic!("{} not resolved", str::from_utf8(of).unwrap())
-    };
-    pos
-}
 
-fn resolve_position<'a>(
-    (to_resolve, rule_idx): LabelRule<'a>,
-    rules: &HashMap<Label, Vec<Position<'a>>>,
-) -> Result<Coord, Option<LabelRule<'a>>> {
-    println!(
-        "=resolving position for {} with rule #{}",
-        str::from_utf8(to_resolve).unwrap(),
-        rule_idx
+    let mut pivot_row_idx = 0;
+    for col_idx in 0..variables {
+        // find pivot row for col_idx
+        let Some(pri) = (pivot_row_idx..mat.nrows()).filter_map(|r| (mat[[r, col_idx]] != 0).then_some(r)).next() else { continue; };
+        // swap the pivot to the intended pivot row
+        if pri != pivot_row_idx {
+            let (mut a, mut b) = mat.multi_slice_mut((s![pivot_row_idx, ..], s![pri, ..]));
+            ndarray::Zip::from(&mut a).and(&mut b).for_each(std::mem::swap);
+        }
+        // mutable borrow bs
+        let (mut before, rest) = mat.view_mut().split_at(Axis(0), pivot_row_idx);
+        let (pivot_row, mut after) = rest.split_at(Axis(0), 1);
+        // get the pivot value
+        let pivot_row = pivot_row.row(0);
+        let pivot_value = pivot_row[col_idx];
+        // for every non-pivot row
+        let non_pivot_rows = before.axis_iter_mut(Axis(0)).chain(after.axis_iter_mut(Axis(0)));
+        for mut row in non_pivot_rows {
+            // factor to zero out pivot's column in this row
+            let factor = row[col_idx];
+            if factor == 0 {
+                continue;
+            }
+            // Equivalent to code below, but one pass
+            // row *= pivot_value;
+            // row.scaled_add(-factor, &pivot_row);
+            ndarray::Zip::from(&mut row).and(&pivot_row).for_each(|rv, p| *rv = *rv * pivot_value - factor * p);
+            // Reduce the values
+            let gcd = row.fold(0, |g, &v| num::integer::gcd(g, v));
+            if gcd > 1 {
+                row.mapv_inplace(|v| v / gcd);
+            }
+        }
+        // This row contains the pivoted equation, advance so we don't unpivot the pivoted equations
+        pivot_row_idx += 1;
+    }
+    
+    let target_col = label_to_idx[of];
+    // Find the row with non-zero value in target_col column
+    let row = mat.rows().into_iter().find(|row| row[target_col] != 0).expect("Position determinable from matrix");
+    // Slice off the x and y columns and check everything else except target is 0
+    assert!(
+        row.slice(s![..variables]).indexed_iter().all(|(c, &v)| c == target_col || v == 0),
+        "Position depends on free variables"
     );
-    let Some(&rule) = rules.get(to_resolve).and_then(|v| v.get(rule_idx)) else {
-        println!("==no such rule");
-        return Err(None);
-    };
-    println!(
-        "==Rule {} for {}: {:?}",
-        rule_idx,
-        str::from_utf8(to_resolve).unwrap(),
-        rule
-    );
-    return Ok(match rule {
-        Position::Exact(pos) => pos,
-        Position::Offset(((ox, oy), from)) => {
-            let Some(Position::Exact((fx, fy))) = first_rule(from, rules) else {
-                return Err(Some((from, 0)));
-            };
-            (ox + fx, oy + fy)
-        }
-        Position::Between((a, b)) => {
-            let Some(Position::Exact((ax, ay))) = first_rule(a, rules) else {
-                return Err(Some((a, 0)));
-            };
-            let Some(Position::Exact((bx, by))) = first_rule(b, rules) else {
-                return Err(Some((b, 0)));
-            };
-            (ax.midpoint(bx), ay.midpoint(by))
-        }
-        Position::Extension(a, b) => {
-            let Some(Position::Exact((ax, ay))) = first_rule(a, rules) else {
-                return Err(Some((a, 0)));
-            };
-            let Some(Position::Exact((bx, by))) = first_rule(b, rules) else {
-                return Err(Some((b, 0)));
-            };
-            (2 * bx - ax, 2 * by - ay)
-        }
-    });
-}
-
-fn first_rule<'a>(of: Label, rules: &HashMap<Label, Vec<Position<'a>>>) -> Option<Position<'a>> {
-    rules.get(of).and_then(|v| v.get(0)).copied()
+    // solve a*target = b*x + c*y
+    let (div, x, y) = (row[target_col], row[variables], row[variables + 1]);
+    assert!(x % div == 0 && y % div == 0, "Position isn't an integer");
+    (x / div, y / div)
 }
 
 #[cfg(test)]
@@ -223,20 +192,19 @@ mod test {
     #[test]
     fn parse_example() {
         let parsed = rules::parse_expect!(EXAMPLE, "example");
-        let expected = HashMap::from(
+        assert_eq!(
+            parsed,
             [
-                (&b"A"[..], Position::Exact((10606, 13707))),
-                (&b"B"[..], Position::Offset(((17, -161), b"A"))),
-                (&b"C"[..], Position::Offset(((-91, 60), b"D"))),
-                (&b"E"[..], Position::Exact((10379, 13888))),
-                (&b"G"[..], Position::Offset(((0, 0), b"H"))),
-                (&b"SHOVEL"[..], Position::Between((b"F", b"C"))),
-                (&b"F"[..], Position::Exact((9960, 13817))),
-                (&b"D"[..], Position::Between((b"E", b"B"))),
+                (&b"A"[..], Rule::Exact((10606, 13707))),
+                (&b"B"[..], Rule::Offset(((17, -161), b"A"))),
+                (&b"C"[..], Rule::Offset(((-91, 60), b"D"))),
+                (&b"E"[..], Rule::Exact((10379, 13888))),
+                (&b"G"[..], Rule::Offset(((0, 0), b"H"))),
+                (&b"SHOVEL"[..], Rule::Between((b"F", b"C"))),
+                (&b"F"[..], Rule::Exact((9960, 13817))),
+                (&b"D"[..], Rule::Between((b"E", b"B"))),
             ]
-            .map(|(l, p)| (l, vec![p])),
         );
-        assert_eq!(parsed, expected);
     }
 
     rules::make_test_for_part!(1, example, EXAMPLE, (10185, 13797));
