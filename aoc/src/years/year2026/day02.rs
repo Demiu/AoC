@@ -52,8 +52,6 @@ pub fn solve_part2(input: &SolverInput) -> u32 {
 
 #[cfg(test)]
 mod test {
-    use concat_with::concat_line;
-
     use super::*;
 
     const EXAMPLE: &[u8] = "obbvb".as_bytes();
