@@ -51,7 +51,6 @@ pub fn parse_input(file: &'_ [u8]) -> Result<ParserOutput<'_>> {
             alt((parse_exact, parse_offset, parse_between)),
         ),
     )(file)
-    .inspect_err(|e| println!("error: {:?}", e))
     .map_err(|_| anyhow!("Parser failed"))
     .map(|t| t.1)
 }
@@ -145,6 +144,9 @@ fn find_position(of: Label, rules: &SolverInput) -> Coord {
             // row.scaled_add(-factor, &pivot_row);
             ndarray::Zip::from(&mut row)
                 .and(&pivot_row)
+                // at the col_idx column rv is row[col_idx], which is factor
+                // and p is pivot_row[col_idx], which is pivot_value
+                // meaning it's equivalent to (factor * pivot_value - factor * pivot_value) aka always 0
                 .for_each(|rv, p| *rv = *rv * pivot_value - factor * p);
             // Reduce the values
             let gcd = row.fold(0, |g, &v| num::integer::gcd(g, v));
