@@ -1,7 +1,9 @@
-use std::collections::VecDeque;
-
 use anyhow::{Result, anyhow};
-use nom::{bytes::complete::tag, character::complete::{alpha1, newline}, sequence::{delimited, preceded, tuple}};
+use nom::{
+    bytes::complete::tag,
+    character::complete::{alpha1, newline},
+    sequence::{delimited, preceded, tuple},
+};
 
 use crate::parse::parse_unsigned;
 
@@ -28,7 +30,7 @@ pub fn solve_part2(input: &SolverInput) -> String {
 
 fn solve(seed: &[u8], start: usize, length: usize) -> String {
     let start = start - 1;
-    let mut positions: Vec<_> = (start..(start+length)).collect();
+    let mut positions: Vec<_> = (start..(start + length)).collect();
     for pos in &mut positions {
         while let (step @ 1.., step_start) = position_to_step_start(seed, *pos) {
             let position_in_step = *pos - step_start;
@@ -36,7 +38,11 @@ fn solve(seed: &[u8], start: usize, length: usize) -> String {
             *pos = (step - 1) + position_in_source;
         }
     }
-    positions.into_iter().map(|p| seed[p]).map(char::from).collect()
+    positions
+        .into_iter()
+        .map(|p| seed[p])
+        .map(char::from)
+        .collect()
 }
 
 // Returns step # of the position and what position it starts at
@@ -57,11 +63,8 @@ mod test {
 
     use super::*;
 
-    const EXAMPLE: &[u8] = concat_line!(
-        "Seed: abcde",
-        "Password start: 60",
-        "Password length: 8",
-    ).as_bytes();
+    const EXAMPLE: &[u8] =
+        concat_line!("Seed: abcde", "Password start: 60", "Password length: 8",).as_bytes();
 
     #[test]
     fn parse_example() {
@@ -70,24 +73,27 @@ mod test {
     }
 
     rules::make_test_for_day!(example, EXAMPLE, "dceacbed", "edebcaac");
-    
+
     #[test]
     fn pos_to_step_test() {
         let seed = &b"abcde"[..];
         let positions: Vec<_> = (0..12).map(|p| position_to_step_start(seed, p)).collect();
-        assert_eq!(positions, [
-            (0, 5),
-            (0, 5),
-            (0, 5),
-            (0, 5),
-            (0, 5),
-            (1, 5),
-            (2, 6),
-            (2, 6),
-            (3, 8),
-            (3, 8),
-            (3, 8),
-            (4, 11),
-        ]);
+        assert_eq!(
+            positions,
+            [
+                (0, 5),
+                (0, 5),
+                (0, 5),
+                (0, 5),
+                (0, 5),
+                (1, 5),
+                (2, 6),
+                (2, 6),
+                (3, 8),
+                (3, 8),
+                (3, 8),
+                (4, 11),
+            ]
+        );
     }
 }

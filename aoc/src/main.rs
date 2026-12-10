@@ -1,4 +1,12 @@
-#![feature(adt_const_params, unsized_const_params, map_try_insert)]
+#![feature(
+    adt_const_params,
+    unsized_const_params,
+    map_try_insert,
+    const_trait_impl,
+    const_convert,
+    const_iter,
+    const_ops
+)]
 #![allow(incomplete_features)]
 
 use std::{
@@ -33,7 +41,7 @@ fn main() {
         2025 => run_year!(2025, 09),
         2026 => {
             use years::year2026::*;
-            seq!(D in 01..=08 {
+            seq!(D in 01..=09 {
                 const LAST_DAY: u32 = *[#(D,)*].last().unwrap();
                 match day_arg.unwrap_or(now.day().min(LAST_DAY)) {
                     #(D => rules::run_day!(2026, D, file),)*
