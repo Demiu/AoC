@@ -4,6 +4,7 @@ use std::{
 };
 
 use anyhow::{Context, Result, anyhow};
+use bimap::BiHashMap;
 use itertools::Itertools;
 use ndarray::{Array2, s};
 
@@ -13,12 +14,12 @@ type SolverInput = ParserOutput;
 // x y
 type Coords = (usize, usize);
 type LineEnd = (Coords, Dir);
-type Lines = Vec<[LineEnd; 2]>;
+type Lines = BiHashMap<LineEnd, LineEnd>;
 // [up, down, left, right]
 type Neigh = [Conns; 4];
 
 // Single direction: up 0 down 1 left 2 right 3
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]
 struct Dir(u8);
 // Bitmask of directions: up 1 down 2 left 4 right 8
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -64,13 +65,13 @@ pub fn solve_part2(input: &SolverInput) -> usize {
     let mut lines = initial_lines(&board);
     while !lines.is_empty() {
         fill_obvious(&mut board, &mut lines);
-        fill_unobvious_pass(&mut board, &mut lines);
+        fill_unobvious(&mut board, &mut lines);
     }
     get_board_print_time(&board)
 }
 
 fn initial_lines(board: &SolverInput) -> Lines {
-    let mut lines = Vec::new();
+    let mut lines = Default::default();
     for pos in iter_non_edge(board) {
         let c = board[[pos.1, pos.0]];
         if c.conn_count() == 2 {
@@ -85,29 +86,34 @@ fn merge_into_lines(lines: &mut Lines, c: Conns, pos: Coords) {
         .iter_dirs()
         .collect_tuple()
         .expect("Attempting to merge conns with more than two directions into lines");
-    // Flipped LineEnds for Conns
-    let flipped_ends = [d1, d2].map(|d| (pos, d)).map(flip_end);
-    // Find a line that has end, returns (index, it's other end's value)
-    let find_line = |end| {
-        lines.iter().enumerate().find_map(|(i, &[a, b])| {
-            (a == end)
-                .then_some((i, b))
-                .or((b == end).then_some((i, a)))
-        })
-    };
+    // Flipped LineEnds for c
+    let [flipped1, flipped2] = [d1, d2].map(|d| flip_end((pos, d)));
 
-    match flipped_ends.map(find_line) {
-        // new line
-        [None, None] => lines.push([(pos, d1), (pos, d2)]),
-        // Extending a line
-        [Some((i, other)), None] => lines[i] = [other, (pos, d2)],
-        [None, Some((i, other))] => lines[i] = [other, (pos, d1)],
-        // Joining two lines
-        [Some((i, o1)), Some((j, o2))] => {
-            lines[i] = [o1, o2];
-            lines.swap_remove(j);
-        }
+    let o1 = take_line(lines, flipped1);
+    if o1 == Some(flipped2) {
+        // Same line
+        return;
     }
+    let o2 = take_line(lines, flipped2);
+
+    let [a, b] = match [o1, o2] {
+        // new line
+        [None, None] => [(pos, d1), (pos, d2)],
+        // Extending a line
+        [Some(other), None] => [other, (pos, d2)],
+        [None, Some(other)] => [other, (pos, d1)],
+        // Joining two lines
+        [Some(o1), Some(o2)] => [o1, o2],
+    };
+    lines.insert(a, b);
+}
+
+// Removes the line `end` belongs to, returns its other end
+fn take_line(lines: &mut Lines, end: LineEnd) -> Option<LineEnd> {
+    lines
+        .remove_by_left(&end)
+        .map(|(_, r)| r)
+        .or_else(|| lines.remove_by_right(&end).map(|(l, _)| l))
 }
 
 fn fill_obvious(board: &mut SolverInput, lines: &mut Lines) {
@@ -144,24 +150,38 @@ fn fill_obvious_pass(board: &mut SolverInput, lines: &mut Lines) -> bool {
     changed
 }
 
-fn fill_unobvious_pass(board: &mut SolverInput, lines: &mut Lines) {
-    for i in 0..lines.len() {
-        // The ambiguous spaces outside the line
-        let Some([pos1, pos2]) = lines.get(i).map(|l| l.map(|e| flip_end(e).0)) else {
+fn fill_unobvious(board: &mut SolverInput, lines: &mut Lines) {
+    while fill_unobvious_pass(board, lines) {}
+}
+
+fn fill_unobvious_pass(board: &mut SolverInput, lines: &mut Lines) -> bool {
+    let mut changed = false;
+    let snapshot: Vec<_> = lines.iter().map(|(&a, &b)| [a, b]).collect();
+    for [end1, end2] in snapshot {
+        // Handled in previous pass
+        if lines.get_by_left(&end1) != Some(&end2) {
             continue;
-        };
+        }
+        // The ambiguous spaces outside the line
+        let [pos1, pos2] = [end1, end2].map(|e| flip_end(e).0);
         let Some(dir) = Dir::direct_between(pos1, pos2) else {
             continue;
         };
         for (pos, dir) in [(pos1, dir), (pos2, dir.flip())] {
             let (c, neigh) = extract_plus(board, pos);
+            // Already decided
+            if c.conn_count() < 3 {
+                continue;
+            }
             let possible_without_closing = *c & possible_conns(neigh) & !Conns::from(dir);
             if possible_without_closing.conn_count() == 2 {
                 *c = possible_without_closing;
                 merge_into_lines(lines, *c, pos);
+                changed = true;
             }
         }
     }
+    changed
 }
 
 // Returns (current, neightbours)

@@ -8,6 +8,7 @@ proc = { workspace = true }
 rules = { workspace = true }
 anyhow = "1"
 arrayvec = "0.7"
+bimap = "0.6"
 chrono = "0.4"
 ndarray = { version = "0.17", features = ["rayon"] }
 nom = "7"
