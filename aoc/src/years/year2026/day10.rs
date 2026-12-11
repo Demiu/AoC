@@ -54,19 +54,19 @@ pub fn parse_input(file: &[u8]) -> Result<ParserOutput> {
         .collect()
 }
 
-pub fn solve_part1(input: &SolverInput) -> u64 {
-    input.iter().map(|region| solve_region(region)).product()
+pub fn solve_part1(input: &SolverInput) -> usize {
+    input.iter().map(|region| solve_region_p1(region)).product()
 }
 
-pub fn solve_part2(input: &SolverInput) -> u32 {
-    todo!()
+pub fn solve_part2(input: &SolverInput) -> usize {
+    input.iter().map(|region| solve_region_p2(region)).product()
 }
 
-fn solve_region(region: &Region) -> u64 {
+fn solve_region_p1(region: &Region) -> usize {
     let (grid, shelters) = (&region.0, &region.2);
     let init_bots = region.1.clone();
     let mut queue = BinaryHeap::from([Reverse((
-        compute_weight(&init_bots, shelters),
+        weight_p1(&init_bots, shelters),
         0,
         init_bots.clone(),
     ))]);
@@ -79,8 +79,7 @@ fn solve_region(region: &Region) -> u64 {
             continue;
         }
         let new_steps = steps + 1;
-        let (x, y) = bots[0];
-        for new_pos in [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)] {
+        for new_pos in (0..4).map(|d| map_pos(d, bots[0])) {
             if grid[new_pos] {
                 continue;
             }
@@ -94,22 +93,80 @@ fn solve_region(region: &Region) -> u64 {
                 continue;
             }
             best.insert(new_bots.clone(), new_steps);
-            let estimate = new_steps as usize + compute_weight(&new_bots, shelters);
+            let estimate = new_steps + weight_p1(&new_bots, shelters);
             queue.push(Reverse((estimate, new_steps, new_bots)));
         }
     }
     panic!("Couldn't solve region")
 }
 
-fn compute_weight(bots: &Positions, shelters: &Positions) -> usize {
+fn solve_region_p2(region: &Region) -> usize {
+    let (grid, shelters) = (&region.0, &region.2);
+    let init_bots = region.1.clone();
+    let mut queue = BinaryHeap::from([Reverse((
+        weight_p2(&init_bots, shelters),
+        0,
+        init_bots.clone(),
+    ))]);
+    let mut best = HashMap::from([(init_bots, 0)]);
+    while let Some(Reverse((_, steps, bots))) = queue.pop() {
+        let new_steps = steps + 1;
+        if 0 == weight_p2(&bots, shelters) {
+            println!("Solved region with {steps} steps");
+            return steps;
+        }
+        if best.get(&bots).is_some_and(|&b| b < steps) {
+            continue;
+        }
+        for dir in 0..4 {
+            let new_bots: Vec<_> = bots
+                .iter()
+                .map(|&pos| (pos, map_pos(dir, pos)))
+                .map(|(before, after)| if grid[after] { before } else { after })
+                .collect();
+            if best.get(&new_bots).is_some_and(|&b| b <= new_steps) {
+                continue;
+            }
+            best.insert(new_bots.clone(), new_steps);
+            let estimate = new_steps + weight_p2(&new_bots, shelters);
+            queue.push(Reverse((estimate, new_steps, new_bots)));
+        }
+    }
+    panic!("Couldn't solve region")
+}
+
+fn map_pos(dir: usize, (x, y): Coords) -> Coords {
+    match dir {
+        0 => (x + 1, y),
+        1 => (x - 1, y),
+        2 => (x, y + 1),
+        3 => (x, y - 1),
+        _ => unreachable!("There are 4 directions"),
+    }
+}
+
+fn norm1_dist(lhs: &Coords, rhs: &Coords) -> usize {
+    lhs.0.abs_diff(rhs.0) + lhs.1.abs_diff(rhs.1)
+}
+
+fn weight_p1(bots: &Positions, shelters: &Positions) -> usize {
     bots.iter()
         .map(|bot| {
             shelters
                 .iter()
-                .map(|shelter| bot.0.abs_diff(shelter.0) + bot.1.abs_diff(shelter.1))
-                .min().unwrap()
+                .map(|shelter| norm1_dist(bot, shelter))
+                .min()
+                .unwrap()
         })
         .sum()
+}
+
+fn weight_p2(bots: &Positions, shelters: &Positions) -> usize {
+    bots.iter()
+        .zip(shelters.iter())
+        .map(|(bot, shelter)| norm1_dist(bot, shelter))
+        .max()
+        .unwrap()
 }
 
 #[cfg(test)]
@@ -154,7 +211,8 @@ mod test {
         "#.#.#.###.###.#.#.###.#.#",
         "#.#....S#.....#S#...#..S#",
         "#########################",
-    ).as_bytes();
+    )
+    .as_bytes();
 
     #[test]
     fn parse_example() {
@@ -183,5 +241,5 @@ mod test {
         assert_eq!(rendered, expected);
     }
 
-    rules::make_test_for_day!(example, EXAMPLE_MULTI, 48384, 25);
+    rules::make_test_for_day!(example, EXAMPLE_MULTI, 48384, 11424);
 }
