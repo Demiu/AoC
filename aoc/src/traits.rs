@@ -85,11 +85,16 @@ where
 impl<Idx> Union for RangeInclusive<Idx>
 where
     Idx: Ord + Copy,
+    RangeInclusive<Idx>: Iterator,
 {
     type Output = Option<Self>;
 
     fn union_with(&self, other: &Self) -> Self::Output {
-        if self.start() > other.end() || other.start() > self.end() {
+        // Trying to take 3 elems, but but can only take exactly 2
+        // so a.end and b.start are touching
+        let adjacent = |a: &Self, b: &Self| (*a.end()..=*b.start()).take(3).count() == 2;
+        let overlap = self.start() <= other.end() && other.start() <= self.end();
+        if !(overlap || adjacent(self, other) || adjacent(other, self)) {
             None
         } else {
             let start = *self.start().min(other.start());
